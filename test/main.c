@@ -98,6 +98,8 @@
 #define TEST_EDHOC_INITIATOR_STATIC_DH_KID_PSA_RFC9529 82
 #define TEST_EDHOC_RESPONDER_STATIC_DH_KID_PSA_RFC9529 83
 #define TEST_EPHEMERAL_DH_KEY_GEN_PSA 84
+#define T_X509_WITHOUT_CN 85
+#define T_X509_ISSUER_NAME_LENGTH 86
 
 // if this macro is defined all tests will be executed
  #define EXECUTE_ALL_TESTS
@@ -427,6 +429,16 @@ ZTEST(uoscore_uedhoc, test_edhoc_responder_static_dh_kid_psa_rfc9529)
 ZTEST(uoscore_uedhoc, test_ephemeral_dh_key_gen_psa)
 {
 	skip(TEST_EPHEMERAL_DH_KEY_GEN_PSA, test_ephemeral_dh_key_gen_psa);
+}
+
+ZTEST(uoscore_uedhoc, t_x509_without_cn)
+{
+	skip(T_X509_WITHOUT_CN, t_x509_without_cn);
+}
+
+ZTEST(uoscore_uedhoc, t_x509_issuer_name_length)
+{
+	skip(T_X509_ISSUER_NAME_LENGTH, t_x509_issuer_name_length);
 }
 
 ZTEST(uoscore_uedhoc, test_edhoc_initiator_empty_c_r)

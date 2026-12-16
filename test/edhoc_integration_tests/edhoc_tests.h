@@ -235,4 +235,16 @@ void t_ead_bad_outgoing(void);
  *              is not a sequence of EAD items is not sent.
  */
 void t_ead_4_items(void);
+
+/**
+ * @brief       Tests X.509 verification with an issuer or a CA subject
+ *              without a Common Name.
+ */
+void t_x509_without_cn(void);
+
+/**
+ * @brief       Tests that the CA is found only when its name and the
+ *              issuer name have the same length.
+ */
+void t_x509_issuer_name_length(void);
 #endif

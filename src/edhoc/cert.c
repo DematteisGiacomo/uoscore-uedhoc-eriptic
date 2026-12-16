@@ -190,12 +190,14 @@ static int mbedtls_asn1_get_len(const unsigned char **p,
  * 
  * 
  * @param[in] cred_array contains the public key of the root CA
- * @param[in] issuer the issuer name, i.e. the name of the CA
+ * @param[in] issuer the issuer name, i.e. the name of the CA, or NULL
+ * @param issuer_len length of the issuer name
  * @param[out] root_pk the root public key
  * @return error code
  */
 static enum err ca_pk_get(const struct cred_array *cred_array,
-			  const uint8_t *issuer, struct byte_array *root_pk)
+			  const uint8_t *issuer, uint32_t issuer_len,
+			  struct byte_array *root_pk)
 {
 	/* when single credential without certificate is stored, return stored ca_pk if available */
 	if (1 == cred_array->len
@@ -244,7 +246,9 @@ static enum err ca_pk_get(const struct cred_array *cred_array,
 			p = p->next;
 		};
 
-		if (0 == memcmp(subject_id->p, issuer, subject_id->len)) {
+		if ((NULL != issuer) && (NULL != subject_id) &&
+		    (subject_id->len == issuer_len) &&
+		    (0 == memcmp(subject_id->p, issuer, issuer_len))) {
 			root_pk->ptr = cred_array->ptr[i].ca_pk.ptr;
 			root_pk->len = cred_array->ptr[i].ca_pk.len;
 			PRINT_ARRAY("Root PK of the CA", root_pk->ptr,
@@ -285,7 +289,8 @@ enum err cert_c509_verify(struct const_byte_array *cert,
 
 	/*get the CA's public key*/
 	struct byte_array root_pk;
-	TRY(ca_pk_get(cred_array, c.cert_issuer.value, &root_pk));
+	TRY(ca_pk_get(cred_array, c.cert_issuer.value,
+		      (uint32_t)c.cert_issuer.len, &root_pk));
 
 	/*verify the certificates signature*/
 	struct const_byte_array m = BYTE_ARRAY_INIT(
@@ -345,7 +350,13 @@ enum err cert_x509_verify(struct const_byte_array *cert,
 		p = p->next;
 	};
 
-	PRINT_ARRAY("cert issuer_id", issuer_id->p, (uint32_t)issuer_id->len);
+	const uint8_t *issuer = NULL;
+	uint32_t issuer_len = 0;
+	if (NULL != issuer_id) {
+		issuer = issuer_id->p;
+		issuer_len = (uint32_t)issuer_id->len;
+		PRINT_ARRAY("cert issuer_id", issuer, issuer_len);
+	}
 
 	enum sign_alg sign_alg;
 
@@ -372,7 +383,11 @@ enum err cert_x509_verify(struct const_byte_array *cert,
 
 	/* get the public key of the CA */
 	struct byte_array root_pk;
-	TRY(ca_pk_get(cred_array, issuer_id->p, &root_pk));
+	enum err r = ca_pk_get(cred_array, issuer, issuer_len, &root_pk);
+	if (ok != r) {
+		mbedtls_x509_crt_free(&m_cert);
+		return r;
+	}
 
 	/* deserialize signature from ASN.1 to raw concatenation of (R, S) */
 	{
@@ -515,7 +530,7 @@ enum err cert_x509_verify(struct const_byte_array *cert,
 	if (ok == rv) {
 		for (uint32_t iter = 0; iter < cred_array->len; iter++) {
 			/* Issuer will not be read from certificate, so no identification is possible within public keys array. */
-			TRY(ca_pk_get(&cred_array[iter], NULL, &root_pk));
+			TRY(ca_pk_get(&cred_array[iter], NULL, 0, &root_pk));
 			PRINT_ARRAY("pk from cred_list", root_pk.ptr,
 				    root_pk.len);
 			struct const_byte_array s = { .ptr = sig.ptr,
